@@ -282,9 +282,15 @@
                     </form>
 
                     <div class="relative overflow-visible" x-data="{ userOpen: false }" @click.away="userOpen = false">
+                        @php
+                            $nameParts = preg_split('/\s+/', trim($user->name));
+                            $avatarInitials = count($nameParts) >= 2
+                                ? strtoupper(substr($nameParts[0], 0, 1) . substr($nameParts[1], 0, 1))
+                                : strtoupper(substr($user->name, 0, 2));
+                        @endphp
                         <button type="button" @click="userOpen = !userOpen"
                                 class="w-8 h-8 rounded-full bg-white text-slate-900 text-xs font-bold flex items-center justify-center ring-2 ring-amber-300/50 hover:ring-amber-300 transition shadow-sm">
-                            {{ strtoupper(substr($user->name, 0, 2)) }}
+                            {{ $avatarInitials }}
                         </button>
                         <div x-show="userOpen" x-cloak x-transition.opacity.duration.120ms
                              class="absolute right-0 mt-2 w-56 bg-white text-slate-900 rounded-xl shadow-xl border border-slate-200 py-2 z-50">

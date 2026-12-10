@@ -144,7 +144,7 @@
                 Disetujui Oleh (Manager MM),
                 <div class="sig-space"></div>
                 <div class="sig-line"></div>
-                <strong>Budi Santoso</strong>
+                <strong>Rani Mustika</strong>
             </td>
             <td>
                 Konfirmasi Vendor / Supplier,

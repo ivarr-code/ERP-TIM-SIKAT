@@ -8,8 +8,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-[#1b2a3b] flex items-center justify-center p-4 font-['Inter',sans-serif] text-slate-900">
-    <div class="w-full max-w-md space-y-6">
+<body class="min-h-screen relative bg-[#162231] overflow-hidden flex items-center justify-center p-4 font-['Inter',sans-serif] text-slate-900">
+    {{-- Subtle Gold Jewelry Backdrop --}}
+    <div class="absolute inset-0 pointer-events-none select-none overflow-hidden">
+        <img src="{{ asset('images/branding/EMAS3.jpeg') }}" alt=""
+             class="absolute inset-0 w-full h-full object-cover object-center opacity-15 pointer-events-none select-none">
+        <div class="absolute inset-0 bg-gradient-to-br from-[#162231]/90 via-[#162231]/75 to-[#1b2a3b]/85 pointer-events-none"></div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-md space-y-6">
         <div class="text-center">
             <div class="w-12 h-12 rounded-xl bg-amber-500 text-slate-900 mx-auto flex items-center justify-center shadow-lg">
                 <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">

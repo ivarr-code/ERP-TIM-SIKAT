@@ -67,35 +67,35 @@ class DatabaseSeeder extends Seeder
 
         // 2. USERS (password: password)
         $admin = User::create([
-            'name' => 'Hendra Wijaya',
+            'name' => 'Hasbi Nadhir',
             'email' => 'admin@megahabadi.co.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'location_id' => $whPusat->id,
         ]);
         $purchasing = User::create([
-            'name' => 'Siti Rahmawati',
+            'name' => 'Fauzan Alga',
             'email' => 'purchasing@megahabadi.co.id',
             'password' => Hash::make('password'),
             'role' => 'purchasing',
             'location_id' => $whPusat->id,
         ]);
         $manager = User::create([
-            'name' => 'Budi Santoso',
+            'name' => 'Rani Mustika',
             'email' => 'manager@megahabadi.co.id',
             'password' => Hash::make('password'),
             'role' => 'manager',
             'location_id' => $whPusat->id,
         ]);
         $gudang = User::create([
-            'name' => 'Agus Pratama',
+            'name' => 'StairwalkerPlus',
             'email' => 'gudang@megahabadi.co.id',
             'password' => Hash::make('password'),
             'role' => 'warehouse',
             'location_id' => $whPusat->id,
         ]);
         $salesBdg = User::create([
-            'name' => 'Rina Permatasari',
+            'name' => 'Sikat',
             'email' => 'sales.bdg@megahabadi.co.id',
             'password' => Hash::make('password'),
             'role' => 'sales',

@@ -42,11 +42,11 @@ Password default untuk seluruh akun demo: **`password`**
 
 | Role | Nama | Email | Lokasi |
 | --- | --- | --- | --- |
-| **Admin / Head Office** | Hendra Wijaya | `admin@megahabadi.co.id` | `WH-PUSAT` |
-| **Purchasing (MM)** | Siti Rahmawati | `purchasing@megahabadi.co.id` | `WH-PUSAT` |
-| **Approver / Manager (MM)** | Budi Santoso | `manager@megahabadi.co.id` | `WH-PUSAT` |
-| **Gudang Pusat (MM)** | Agus Pratama | `gudang@megahabadi.co.id` | `WH-PUSAT` |
-| **Sales & Cabang (SD)** | Rina Permatasari | `sales.bdg@megahabadi.co.id` | `CBG-BDG` |
+| **Admin / Head Office** | Hasbi Nadhir | `admin@megahabadi.co.id` | `WH-PUSAT` |
+| **Purchasing (MM)** | Fauzan Alga | `purchasing@megahabadi.co.id` | `WH-PUSAT` |
+| **Approver / Manager (MM)** | Rani Mustika | `manager@megahabadi.co.id` | `WH-PUSAT` |
+| **Gudang Pusat (MM)** | StairwalkerPlus | `gudang@megahabadi.co.id` | `WH-PUSAT` |
+| **Sales & Cabang (SD)** | Sikat | `sales.bdg@megahabadi.co.id` | `CBG-BDG` |
 
 Gunakan dropdown **Role Switcher** di Top Bar (atau tombol **Demo Cepat** di halaman login) untuk berpindah role dan melihat penyaringan menu otomatis.
 
