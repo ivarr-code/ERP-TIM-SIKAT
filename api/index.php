@@ -1,0 +1,53 @@
+<?php
+
+/**
+ * Vercel Serverless Entrypoint for Laravel 11 (PT Megah Abadi ERP).
+ * Prepares writable /tmp directories & pre-seeded SQLite snapshot before booting Laravel.
+ */
+
+$tmpDirs = [
+    '/tmp/storage/framework/views',
+    '/tmp/storage/framework/cache/data',
+    '/tmp/storage/framework/sessions',
+    '/tmp/storage/logs',
+    '/tmp/dompdf',
+];
+
+foreach ($tmpDirs as $dir) {
+    if (! is_dir($dir)) {
+        @mkdir($dir, 0777, true);
+    }
+}
+
+// Instant Demo SQLite Fallback (Zero-Setup Vercel Mode)
+$dbConnection = $_ENV['DB_CONNECTION'] ?? $_SERVER['DB_CONNECTION'] ?? getenv('DB_CONNECTION') ?: 'sqlite';
+if ($dbConnection === 'sqlite') {
+    $targetDb = $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: '/tmp/database.sqlite';
+    $seedSnapshot = __DIR__ . '/../database/vercel_demo.sqlite';
+
+    if (! file_exists($targetDb) && file_exists($seedSnapshot)) {
+        @copy($seedSnapshot, $targetDb);
+        @chmod($targetDb, 0666);
+    }
+}
+
+// Ensure Laravel bootstrap cache & view paths always point to writable /tmp on Vercel
+$vercelEnvDefaults = [
+    'VERCEL' => '1',
+    'APP_CONFIG_CACHE' => '/tmp/config.php',
+    'APP_EVENTS_CACHE' => '/tmp/events.php',
+    'APP_PACKAGES_CACHE' => '/tmp/packages.php',
+    'APP_ROUTES_CACHE' => '/tmp/routes.php',
+    'APP_SERVICES_CACHE' => '/tmp/services.php',
+    'VIEW_COMPILED_PATH' => '/tmp/storage/framework/views',
+];
+
+foreach ($vercelEnvDefaults as $key => $value) {
+    if (! isset($_ENV[$key]) && ! isset($_SERVER[$key]) && getenv($key) === false) {
+        $_ENV[$key] = $value;
+        $_SERVER[$key] = $value;
+        putenv("{$key}={$value}");
+    }
+}
+
+require __DIR__ . '/../public/index.php';

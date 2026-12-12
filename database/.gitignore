@@ -1,1 +1,2 @@
 *.sqlite*
+!vercel_demo.sqlite

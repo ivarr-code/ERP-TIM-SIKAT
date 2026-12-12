@@ -8,6 +8,7 @@
 database/database.sqlite
 database/*.sqlite
 database/*.sqlite-journal
+!database/vercel_demo.sqlite
 .env
 .env.backup
 .env.production

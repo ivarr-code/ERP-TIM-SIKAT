@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\PricingService;
 use App\Services\TCodeRegistry;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('VERCEL') || app()->environment('production')) {
+            URL::forceScheme('https');
+        }
         View::composer('layouts.erp', function ($view) {
             if (! Schema::hasTable('locations')) {
                 return;
