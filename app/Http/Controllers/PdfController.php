@@ -15,21 +15,47 @@ use Illuminate\Http\Response;
 
 class PdfController extends Controller
 {
+    private function renderPdf(string $view, array $data): \Barryvdh\DomPDF\PDF
+    {
+        $isVercel = env('VERCEL') || getenv('VERCEL') || isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']);
+
+        $options = [
+            'defaultFont' => 'DejaVu Sans',
+            'isRemoteEnabled' => false,
+        ];
+
+        if ($isVercel) {
+            foreach (['/tmp/dompdf/temp', '/tmp/dompdf/fonts'] as $dir) {
+                if (! is_dir($dir)) {
+                    @mkdir($dir, 0777, true);
+                }
+            }
+            $options['tempDir'] = '/tmp/dompdf/temp';
+            $options['fontDir'] = '/tmp/dompdf/fonts';
+            $options['fontCache'] = '/tmp/dompdf/fonts';
+        }
+
+        return Pdf::setOption($options)
+            ->loadView($view, $data)
+            ->setPaper('a4', 'portrait');
+    }
+
     public function barcodeBatch(MaterialBatch $batch): Response
     {
         $batch->load('material', 'supplier');
         $labels = [[
             'batch' => $batch,
             'material' => $batch->material,
-            'barcode_img' => BarcodeService::pngDataUri($batch->barcode, 2, 44),
+            'barcode_html' => BarcodeService::html($batch->barcode, 1, 38),
+            'barcode_mini_html' => BarcodeService::html($batch->barcode, 1, 22),
             'qty_label' => null,
             'alt_label' => $batch->actual_carat ? number_format($batch->actual_carat, 2, ',', '.').' ct' : null,
         ]];
 
-        $pdf = Pdf::loadView('pdf.barcode-label', [
+        $pdf = $this->renderPdf('pdf.barcode-label', [
             'title' => 'Label Barcode '.$batch->serial_number,
             'labels' => $labels,
-        ])->setPaper('a4', 'portrait');
+        ]);
 
         return $pdf->stream("LABEL-{$batch->serial_number}.pdf");
     }
@@ -46,17 +72,18 @@ class PdfController extends Controller
             $labels[] = [
                 'batch' => $item->batch,
                 'material' => $item->material,
-                'barcode_img' => BarcodeService::pngDataUri($item->batch->barcode, 2, 44),
+                'barcode_html' => BarcodeService::html($item->batch->barcode, 1, 38),
+                'barcode_mini_html' => BarcodeService::html($item->batch->barcode, 1, 22),
                 'qty_label' => \App\Support\ErpFormat::qty($item->qty_received).' '.$item->material->base_uom,
                 'alt_label' => $item->alt_qty_received ? \App\Support\ErpFormat::qty($item->alt_qty_received, 2).' '.$item->material->alt_uom : null,
             ];
         }
 
-        $pdf = Pdf::loadView('pdf.barcode-label', [
+        $pdf = $this->renderPdf('pdf.barcode-label', [
             'title' => 'Label Barcode '.$gr->gr_number,
             'grNumber' => $gr->gr_number,
             'labels' => $labels,
-        ])->setPaper('a4', 'portrait');
+        ]);
 
         return $pdf->stream("LABEL-{$gr->gr_number}.pdf");
     }
@@ -64,10 +91,9 @@ class PdfController extends Controller
     public function purchaseOrder(PurchaseOrder $po): Response
     {
         $po->load(['supplier', 'destinationLocation', 'creator', 'purchaseRequisition', 'items.material']);
-        $docBarcode = BarcodeService::pngDataUri($po->po_number, 2, 32);
+        $docBarcode = BarcodeService::html($po->po_number, 1, 26);
 
-        $pdf = Pdf::loadView('pdf.purchase-order', compact('po', 'docBarcode'))
-            ->setPaper('a4', 'portrait');
+        $pdf = $this->renderPdf('pdf.purchase-order', compact('po', 'docBarcode'));
 
         return $pdf->stream("{$po->po_number}.pdf");
     }
@@ -78,17 +104,16 @@ class PdfController extends Controller
         $reference = $delivery->delivery_type === 'SO'
             ? SalesOrder::with('customer')->find($delivery->reference_id)
             : StockTransportOrder::with(['fromLocation', 'toLocation'])->find($delivery->reference_id);
-        $docBarcode = BarcodeService::pngDataUri($delivery->delivery_number, 2, 32);
+        $docBarcode = BarcodeService::html($delivery->delivery_number, 1, 24);
 
         $itemBarcodes = [];
         foreach ($delivery->items as $di) {
             if ($di->batch) {
-                $itemBarcodes[$di->id] = BarcodeService::pngDataUri($di->batch->barcode, 1, 24);
+                $itemBarcodes[$di->id] = BarcodeService::html($di->batch->barcode, 1, 20);
             }
         }
 
-        $pdf = Pdf::loadView('pdf.outbound-delivery', compact('delivery', 'reference', 'docBarcode', 'itemBarcodes'))
-            ->setPaper('a4', 'portrait');
+        $pdf = $this->renderPdf('pdf.outbound-delivery', compact('delivery', 'reference', 'docBarcode', 'itemBarcodes'));
 
         return $pdf->stream("SJ-{$delivery->delivery_number}.pdf");
     }
@@ -103,10 +128,9 @@ class PdfController extends Controller
             'delivery.items.batch',
             'creator',
         ]);
-        $docBarcode = BarcodeService::pngDataUri($invoice->invoice_number, 2, 30);
+        $docBarcode = BarcodeService::html($invoice->invoice_number, 1, 22);
 
-        $pdf = Pdf::loadView('pdf.billing-invoice', compact('invoice', 'docBarcode'))
-            ->setPaper('a4', 'portrait');
+        $pdf = $this->renderPdf('pdf.billing-invoice', compact('invoice', 'docBarcode'));
 
         return $pdf->stream("{$invoice->invoice_number}.pdf");
     }

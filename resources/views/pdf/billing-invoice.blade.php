@@ -75,10 +75,12 @@
                     <tr><td>Ref. Sales Order</td><td class="right mono">{{ $invoice->salesOrder->so_number }}</td></tr>
                     <tr><td>Ref. Delivery / PGI</td><td class="right mono">{{ $invoice->delivery->delivery_number }}</td></tr>
                 </table>
-                <div style="margin-top:6px;">
-                    <span class="stamp">AR STATUS: {{ $invoice->ar_status }}</span>
-                    <img src="{{ $docBarcode }}" style="height:22px; float:right; margin-top:4px;" alt="{{ $invoice->invoice_number }}">
-                </div>
+                <table style="width:100%; margin-top:6px; border-collapse:collapse;">
+                    <tr>
+                        <td style="vertical-align:middle;"><span class="stamp">AR STATUS: {{ $invoice->ar_status }}</span></td>
+                        <td class="right" style="vertical-align:middle;"><div style="display:inline-block;">{!! $docBarcode !!}</div></td>
+                    </tr>
+                </table>
             </td>
         </tr>
     </table>

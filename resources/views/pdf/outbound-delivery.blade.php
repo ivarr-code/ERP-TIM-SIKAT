@@ -70,7 +70,7 @@
                     <div style="font-size:8.5px; margin-top:4px;">Telp: {{ $reference->customer->phone }} • Ref SO: <strong class="mono">{{ $reference->so_number }}</strong></div>
                 @endif
                 <div style="text-align:right; margin-top:6px;">
-                    <img src="{{ $docBarcode }}" style="height:24px;" alt="{{ $delivery->delivery_number }}">
+                    <div style="display:inline-block;">{!! $docBarcode !!}</div>
                 </div>
             </td>
         </tr>
@@ -108,8 +108,8 @@
                     </td>
                     <td class="center">
                         @if(isset($itemBarcodes[$di->id]))
-                            <img src="{{ $itemBarcodes[$di->id] }}" style="max-width:145px; height:22px;" alt="barcode">
-                            <div class="mono" style="font-size:6.8px;">{{ $di->batch->barcode }}</div>
+                            <div style="display:inline-block;">{!! $itemBarcodes[$di->id] !!}</div>
+                            <div class="mono" style="font-size:6.8px; margin-top:2px;">{{ $di->batch->barcode }}</div>
                         @else
                             <span style="color:#94a3b8; font-size:8px;">-</span>
                         @endif

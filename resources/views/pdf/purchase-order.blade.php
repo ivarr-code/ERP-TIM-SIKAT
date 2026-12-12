@@ -65,7 +65,7 @@
                 <div style="font-size:11px; font-weight:bold;">{{ $po->destinationLocation->name }} ({{ $po->destinationLocation->code }})</div>
                 <div style="margin-top:4px; font-size:9px; color:#334155;">{{ $po->destinationLocation->address }}</div>
                 <div style="margin-top:8px; text-align:right;">
-                    <img src="{{ $docBarcode }}" style="height:26px;" alt="{{ $po->po_number }}">
+                    <div style="display:inline-block;">{!! $docBarcode !!}</div>
                 </div>
             </td>
         </tr>

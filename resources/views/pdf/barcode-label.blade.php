@@ -37,7 +37,7 @@
         .mat-name { font-size: 10.5px; font-weight: bold; color: #0f172a; margin-bottom: 3px; }
         .specs { font-size: 8.5px; color: #334155; margin-bottom: 7px; line-height: 1.4; }
         .barcode-wrap { text-align: center; padding: 6px 4px 3px; border: 1px solid #e2e8f0; border-radius: 4px; background: #fff; }
-        .barcode-wrap img { max-width: 100%; height: 42px; }
+        .barcode-inline { display: inline-block; margin: 0 auto; }
         .serial { font-family: DejaVu Sans Mono, monospace; font-size: 9.5px; font-weight: bold; letter-spacing: 0.6px; margin-top: 3px; color: #1d2d3e; }
         .spk { font-family: DejaVu Sans Mono, monospace; font-size: 8px; color: #92400e; font-weight: bold; }
         .meta { font-size: 7.5px; color: #64748b; margin-top: 5px; }
@@ -82,7 +82,7 @@
                             @endif
                         </div>
                         <div class="barcode-wrap">
-                            <img src="{{ $lbl['barcode_img'] }}" alt="{{ $b->barcode }}">
+                            <div class="barcode-inline">{!! $lbl['barcode_html'] !!}</div>
                             <div class="serial">{{ $b->serial_number }}</div>
                         </div>
                         <div class="meta">
@@ -106,12 +106,12 @@
     @if(count($labels) === 1)
         @php $lbl = $labels[0]; $b = $lbl['batch']; $m = $lbl['material']; @endphp
         <div style="margin-top: 20px; font-size: 9px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:8px;">
-            Salinan Mini Tag Etalase (3-up):
+            Salinan Mini Tag Etalase (2-up):
         </div>
         <table class="grid">
             <tr>
-                @for($i = 0; $i < 3; $i++)
-                    <td class="sticker" style="width:31%; padding:7px;">
+                @for($i = 0; $i < 2; $i++)
+                    <td class="sticker" style="width:48%; padding:7px;">
                         <div class="brand" style="font-size:6.8px;">PT MEGAH ABADI • {{ $m->purity > 0 ? $m->purity : 'GEM' }}</div>
                         <div style="font-size:8px; font-weight:bold; margin-bottom:2px;">{{ \Illuminate\Support\Str::limit($m->name, 26) }}</div>
                         <div style="font-size:7px; color:#475569; margin-bottom:4px;">
@@ -120,8 +120,8 @@
                             {{ $b->spk_number ? ' • '.$b->spk_number : '' }}
                         </div>
                         <div style="text-align:center;">
-                            <img src="{{ $lbl['barcode_img'] }}" style="width:100%; height:28px;" alt="{{ $b->barcode }}">
-                            <div style="font-family:DejaVu Sans Mono,monospace; font-size:6.8px; font-weight:bold;">{{ $b->serial_number }}</div>
+                            <div class="barcode-inline">{!! $lbl['barcode_mini_html'] !!}</div>
+                            <div style="font-family:DejaVu Sans Mono,monospace; font-size:6.8px; font-weight:bold; margin-top:2px;">{{ $b->serial_number }}</div>
                         </div>
                     </td>
                 @endfor

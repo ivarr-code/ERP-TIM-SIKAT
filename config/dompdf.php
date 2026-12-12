@@ -1,6 +1,6 @@
 <?php
 
-$isVercel = isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || getenv('VERCEL');
+$isVercel = env('VERCEL') || getenv('VERCEL') || isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']);
 
 return [
 
@@ -47,7 +47,7 @@ return [
          * Times-Roman, Times-Bold, Times-BoldItalic, Times-Italic,
          * Symbol, ZapfDingbats.
          */
-        'font_dir' => $isVercel ? '/tmp/dompdf' : storage_path('fonts'), // advised by dompdf (https://github.com/dompdf/dompdf/pull/782)
+        'font_dir' => $isVercel ? '/tmp/dompdf/fonts' : storage_path('fonts'), // advised by dompdf (https://github.com/dompdf/dompdf/pull/782)
 
         /**
          * The location of the DOMPDF font cache directory
@@ -57,7 +57,7 @@ return [
          *
          * Note: This directory must exist and be writable by the webserver process.
          */
-        'font_cache' => $isVercel ? '/tmp/dompdf' : storage_path('fonts'),
+        'font_cache' => $isVercel ? '/tmp/dompdf/fonts' : storage_path('fonts'),
 
         /**
          * The location of a temporary directory.
@@ -66,7 +66,7 @@ return [
          * The temporary directory is required to download remote images and when
          * using the PDFLib back end.
          */
-        'temp_dir' => $isVercel ? '/tmp/dompdf' : sys_get_temp_dir(),
+        'temp_dir' => $isVercel ? '/tmp/dompdf/temp' : sys_get_temp_dir(),
 
         /**
          * ==== IMPORTANT ====
@@ -181,7 +181,7 @@ return [
          *
          * @var string
          */
-        'default_font' => 'serif',
+        'default_font' => 'DejaVu Sans',
 
         /**
          * Image DPI setting

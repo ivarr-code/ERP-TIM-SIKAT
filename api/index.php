@@ -10,7 +10,10 @@ $tmpDirs = [
     '/tmp/storage/framework/cache/data',
     '/tmp/storage/framework/sessions',
     '/tmp/storage/logs',
+    '/tmp/storage/fonts',
     '/tmp/dompdf',
+    '/tmp/dompdf/temp',
+    '/tmp/dompdf/fonts',
 ];
 
 foreach ($tmpDirs as $dir) {
