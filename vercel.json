@@ -1,6 +1,9 @@
 {
     "version": 2,
     "framework": null,
+    "outputDirectory": "public",
+    "installCommand": "echo skip install",
+    "buildCommand": "echo skip build",
     "functions": {
         "api/index.php": {
             "runtime": "vercel-php@0.7.4",
@@ -11,19 +14,19 @@
     "routes": [
         {
             "src": "/build/(.*)",
-            "dest": "/public/build/$1"
+            "dest": "/build/$1"
         },
         {
             "src": "/images/(.*)",
-            "dest": "/public/images/$1"
+            "dest": "/images/$1"
         },
         {
             "src": "/favicon.ico",
-            "dest": "/public/favicon.ico"
+            "dest": "/favicon.ico"
         },
         {
             "src": "/robots.txt",
-            "dest": "/public/robots.txt"
+            "dest": "/robots.txt"
         },
         {
             "src": "/(.*)",
