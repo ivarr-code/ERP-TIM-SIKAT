@@ -22,12 +22,19 @@ foreach ($tmpDirs as $dir) {
     }
 }
 
-// Instant Demo SQLite Fallback (Zero-Setup Vercel Mode)
+// Instant Demo SQLite Fallback ONLY when DB_CONNECTION is unset or explicitly 'sqlite'
+// When DB_CONNECTION=pgsql (Supabase), connect directly without touching /tmp/database.sqlite
 $dbConnection = $_ENV['DB_CONNECTION'] ?? $_SERVER['DB_CONNECTION'] ?? getenv('DB_CONNECTION') ?: 'sqlite';
 if ($dbConnection === 'sqlite') {
     $targetDb = $_ENV['DB_DATABASE'] ?? $_SERVER['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: '/tmp/database.sqlite';
-    $seedSnapshot = __DIR__ . '/../database/vercel_demo.sqlite';
+    $_ENV['DB_CONNECTION'] = 'sqlite';
+    $_SERVER['DB_CONNECTION'] = 'sqlite';
+    putenv('DB_CONNECTION=sqlite');
+    $_ENV['DB_DATABASE'] = $targetDb;
+    $_SERVER['DB_DATABASE'] = $targetDb;
+    putenv("DB_DATABASE={$targetDb}");
 
+    $seedSnapshot = __DIR__ . '/../database/vercel_demo.sqlite';
     if (! file_exists($targetDb) && file_exists($seedSnapshot)) {
         @copy($seedSnapshot, $targetDb);
         @chmod($targetDb, 0666);

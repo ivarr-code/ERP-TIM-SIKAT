@@ -387,6 +387,27 @@ class DatabaseSeeder extends Seeder
             'received_at' => now()->subDays(8),
             'status' => 'ACTIVE',
         ]);
+        $batchPrk = MaterialBatch::create([
+            'material_id' => $rmPrk->id,
+            'serial_number' => 'RM-PRK-999-2612-0001',
+            'barcode' => 'RM-PRK-999-2612-0001',
+            'supplier_id' => $supLogam->id,
+            'actual_weight_gram' => 800.000,
+            'purity' => 999,
+            'received_at' => now()->subDays(7),
+            'status' => 'ACTIVE',
+        ]);
+        $batchZrc = MaterialBatch::create([
+            'material_id' => $rmZrc->id,
+            'serial_number' => 'RM-BTU-ZRC-2612-0001',
+            'barcode' => 'RM-BTU-ZRC-2612-0001',
+            'supplier_id' => $supPermata->id,
+            'actual_weight_gram' => 10.000,
+            'actual_carat' => 10.000,
+            'purity' => 0,
+            'received_at' => now()->subDays(7),
+            'status' => 'ACTIVE',
+        ]);
         $batchCnc = MaterialBatch::create([
             'material_id' => $fgCnc->id,
             'serial_number' => 'FG-CNC-750-2612-0001',
@@ -458,6 +479,10 @@ class DatabaseSeeder extends Seeder
         StockBalance::create(['material_id' => $rmEms->id, 'batch_id' => $batchEms->id, 'location_id' => $whPusat->id, 'qty_available' => 250]);
         // RM-BTU-BRL-2612-0001: 40 butir / 12.80 karat at WH-PUSAT
         StockBalance::create(['material_id' => $rmBrl->id, 'batch_id' => $batchBrl->id, 'location_id' => $whPusat->id, 'qty_available' => 40, 'alt_qty_available' => 12.800]);
+        // RM-PRK-999-2612-0001: 800 g at WH-PUSAT (PP BOM interoperability)
+        StockBalance::create(['material_id' => $rmPrk->id, 'batch_id' => $batchPrk->id, 'location_id' => $whPusat->id, 'qty_available' => 800]);
+        // RM-BTU-ZRC-2612-0001: 200 butir / 10.00 karat at WH-PUSAT (PP BOM interoperability)
+        StockBalance::create(['material_id' => $rmZrc->id, 'batch_id' => $batchZrc->id, 'location_id' => $whPusat->id, 'qty_available' => 200, 'alt_qty_available' => 10.000]);
         // FG-CNC-750-2612-0001 (SPK-2026-0101): 3 pcs at WH-PUSAT, 2 pcs at TOKO-PST, 0 pcs avail + 1 pc IN TRANSIT at CBG-BDG
         StockBalance::create(['material_id' => $fgCnc->id, 'batch_id' => $batchCnc->id, 'location_id' => $whPusat->id, 'qty_available' => 3]);
         StockBalance::create(['material_id' => $fgCnc->id, 'batch_id' => $batchCnc->id, 'location_id' => $tokoPusat->id, 'qty_available' => 2]);
@@ -493,6 +518,8 @@ class DatabaseSeeder extends Seeder
 
         $logInit('GR_PO', $rmEms->id, $batchEms->id, null, $whPusat->id, 250, null, 'GR', $grEms->id, 'Penerimaan awal PO-2612-0001 (250g Emas 24K)', $gudang->id);
         $logInit('GR_PO', $rmBrl->id, $batchBrl->id, null, $whPusat->id, 40, 12.80, 'INITIAL', null, 'Saldo awal berlian round cut (40 butir / 12.80 karat)', $gudang->id);
+        $logInit('GR_PO', $rmPrk->id, $batchPrk->id, null, $whPusat->id, 800, null, 'INITIAL', null, 'Saldo awal perak granul 999 (800 g) untuk produksi PP', $gudang->id);
+        $logInit('GR_PO', $rmZrc->id, $batchZrc->id, null, $whPusat->id, 200, 10.00, 'INITIAL', null, 'Saldo awal batu zirkon putih AAA (200 butir / 10.00 karat) untuk produksi PP', $gudang->id);
         $logInit('GR_PO', $fgCnc->id, $batchCnc->id, null, $whPusat->id, 7, null, 'SPK', null, 'Serah terima produksi SPK-2026-0101 (7 pcs)', $gudang->id);
         $logInit('TRANSFER', $fgCnc->id, $batchCnc->id, $whPusat->id, $tokoPusat->id, 3, null, 'INITIAL', null, 'Alokasi display awal Toko Pusat', $gudang->id);
         $logInit('GR_PO', $fgKlg->id, $batchKlg->id, null, $whPusat->id, 7, null, 'SPK', null, 'Serah terima produksi SPK-2026-0102 (7 pcs)', $gudang->id);
@@ -728,5 +755,35 @@ class DatabaseSeeder extends Seeder
         DocumentFlowService::record('SO', $soPaid->id, 'PGI', $doSo->delivery_number, $doSo->id, 'POSTED', 'Mov 601 — Stok otomatis terpotong di TOKO-PST');
         DocumentFlowService::record('SO', $soPaid->id, 'BILLING', $invPaid->invoice_number, $invPaid->id, 'POSTED_AR', 'FI-AR Posted otomatis — Total Rp '.number_format($soTotal, 0, ',', '.'));
         DocumentFlowService::record('SO', $soPaid->id, 'PAYMENT', $invPaid->invoice_number, $invPaid->id, 'PAID', 'Lunas via Transfer BCA Priority');
+
+        // 15. PRE-SEEDED TRANSACTION #6: 1 OPEN SO for PP-FI live MRP interoperability (Butik Aura Jewels, 10 pcs FG-CNC-750)
+        $soOpenPp = SalesOrder::create([
+            'so_number' => 'SO-2612-0002',
+            'customer_id' => $custAura->id,
+            'sales_location_id' => $tokoPusat->id,
+            'channel' => 'BRANCH',
+            'order_date' => now()->toDateString(),
+            'availability_status' => 'SHORTAGE_PR_TRIGGERED',
+            'status' => 'OPEN',
+            'total_amount' => $cncPrice['unit_price'] * 10,
+            'notes' => 'Pesanan butik 10 pcs Cincin Berlian Solitaire 18K — siap diproses MRP & SPK pada modul PP.',
+            'created_by' => $salesBdg->id,
+        ]);
+        SoItem::create([
+            'so_id' => $soOpenPp->id,
+            'material_id' => $fgCnc->id,
+            'batch_id' => null,
+            'qty' => 10,
+            'weight_gram' => 4.500,
+            'purity' => 750,
+            'metal_price_per_gram' => $cncPrice['daily_metal_price'],
+            'making_charge' => $cncPrice['making_charge'],
+            'stone_value' => $cncPrice['stone_value'],
+            'unit_price' => $cncPrice['unit_price'],
+            'subtotal' => $cncPrice['unit_price'] * 10,
+            'available_qty_at_order' => 2,
+            'shortage_qty' => 8,
+        ]);
+        DocumentFlowService::record('SO', $soOpenPp->id, 'SO', $soOpenPp->so_number, $soOpenPp->id, 'OPEN', 'Pesanan 10 pcs FG-CNC-750 — menunggu perencanaan produksi (PP MRP)');
     }
 }

@@ -28,7 +28,7 @@ class ErpFormat
         return match (strtoupper($status)) {
             'RELEASED', 'PASSED', 'MATCHED', 'RECEIVED', 'POSTED', 'POSTED_INVENTORY', 'POSTED_AP', 'POSTED_AR', 'PAID', 'AVAILABLE', 'ACTIVE', 'PICKED', 'CLOSED' => 'bg-emerald-50 text-[#107e3e] border border-emerald-200',
             'OPEN', 'COUNTING', 'CONVERTED_TO_PO', 'DELIVERED', 'BILLED', 'PARTIAL_RECEIVED', 'PARTIAL' => 'bg-blue-50 text-[#0a6ed1] border border-blue-200',
-            'PENDING', 'PENDING_APPROVAL', 'DELIVERED_IN_TRANSIT', 'IN_TRANSIT', 'DRAFT', 'SHORTAGE_PR_TRIGGERED', 'SO_SHORTAGE', 'LOW_STOCK', 'UNPAID' => 'bg-amber-50 text-[#b45309] border border-amber-200',
+            'PENDING', 'PENDING_APPROVAL', 'DELIVERED_IN_TRANSIT', 'IN_TRANSIT', 'DRAFT', 'SHORTAGE_PR_TRIGGERED', 'SO_SHORTAGE', 'LOW_STOCK', 'PP_MRP', 'UNPAID' => 'bg-amber-50 text-[#b45309] border border-amber-200',
             'REJECTED', 'MISMATCH', 'OVERDUE', 'RETURNED', 'CANCELLED', 'DEPLETED' => 'bg-red-50 text-[#bb0000] border border-red-200',
             'SOLD' => 'bg-slate-100 text-slate-700 border border-slate-300',
             default => 'bg-slate-100 text-slate-600 border border-slate-200',
@@ -70,6 +70,9 @@ class ErpFormat
             'PICKED' => 'Picked',
             'SO_SHORTAGE' => 'Auto: SO Shortage',
             'LOW_STOCK' => 'Auto: Low Stock',
+            'PP_MRP' => 'Auto: PP MRP',
+            'GI_PP' => 'GI Produksi (PP)',
+            'GR_PP_FG' => 'GR Barang Jadi (PP)',
             'MANUAL' => 'Manual',
             default => $status,
         };

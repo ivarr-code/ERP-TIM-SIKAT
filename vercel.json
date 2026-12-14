@@ -47,8 +47,6 @@
         "SESSION_DRIVER": "cookie",
         "SESSION_SECURE_COOKIE": "true",
         "QUEUE_CONNECTION": "sync",
-        "LOG_CHANNEL": "stderr",
-        "DB_CONNECTION": "sqlite",
-        "DB_DATABASE": "/tmp/database.sqlite"
+        "LOG_CHANNEL": "stderr"
     }
 }

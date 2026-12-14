@@ -17,6 +17,9 @@ class SalesOrder extends Model
         'order_date',
         'availability_status',
         'status',
+        'pp_status',
+        'pp_promise_date',
+        'pp_spk_number',
         'total_amount',
         'notes',
         'created_by',
@@ -24,6 +27,7 @@ class SalesOrder extends Model
 
     protected $casts = [
         'order_date' => 'date',
+        'pp_promise_date' => 'date',
         'total_amount' => 'float',
     ];
 

@@ -17,6 +17,17 @@
             @if($so->availability_status === 'SHORTAGE_PR_TRIGGERED' && $so->status === 'OPEN')
                 <x-status-badge status="SHORTAGE_PR_TRIGGERED" />
             @endif
+            @if($so->pp_status || $so->pp_promise_date || $so->pp_spk_number)
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                    <span>Produksi PP: {{ $so->pp_status ?? 'Terjadwal' }}</span>
+                    @if($so->pp_promise_date)
+                        <span>· Promise: {{ $so->pp_promise_date->format('d M Y') }}</span>
+                    @endif
+                    @if($so->pp_spk_number)
+                        <span class="font-mono">· {{ $so->pp_spk_number }}</span>
+                    @endif
+                </span>
+            @endif
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @if($so->hasShortage() && $so->triggeredRequisitions->whereNotIn('status',['REJECTED'])->isEmpty())

@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('purchase_requisitions', function (Blueprint $table) {
             $table->id();
             $table->string('pr_number', 40)->unique();
-            $table->enum('source_type', ['MANUAL', 'LOW_STOCK', 'SO_SHORTAGE'])->default('MANUAL');
+            $table->string('source_type', 50)->default('MANUAL');
             $table->unsignedBigInteger('source_so_id')->nullable()->index();
             $table->foreignId('request_location_id')->constrained('locations');
             $table->enum('status', ['DRAFT', 'PENDING_APPROVAL', 'RELEASED', 'REJECTED', 'CONVERTED_TO_PO'])->default('PENDING_APPROVAL');
@@ -97,7 +97,7 @@ return new class extends Migration
         Schema::create('stock_movements', function (Blueprint $table) {
             $table->id();
             $table->string('movement_number', 40)->unique();
-            $table->enum('movement_type', ['GR_PO', 'GR_STO', 'GI_SO', 'GI_STO', 'GI_RETURN', 'TRANSFER', 'OPNAME_ADJ']);
+            $table->string('movement_type', 50);
             $table->string('reference_type', 50)->nullable();
             $table->unsignedBigInteger('reference_id')->nullable();
             $table->foreignId('material_id')->constrained('materials');
