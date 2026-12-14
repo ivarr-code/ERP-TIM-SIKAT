@@ -5,18 +5,17 @@
  * Prepares writable /tmp directories & pre-seeded SQLite snapshot before booting Laravel.
  */
 
-// 1. Bulletproof CORS + instant OPTIONS preflight for /api/integration/* (even on cold start / file:// Origin: null)
+// 1. Instant CORS preflight handler for /api/integration/* (even on cold start / file:// Origin: null)
+// Non-OPTIONS requests receive single CORS headers from IntegrationApiMiddleware / exception handler + vercel.json
+// (avoiding duplicate "Access-Control-Allow-Origin: *, *" which browsers reject).
 $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
-if (str_starts_with($requestUri, '/api/integration')) {
+if (str_starts_with($requestUri, '/api/integration') && strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'OPTIONS') {
     header('Access-Control-Allow-Origin: *');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type, Accept, Authorization, X-Requested-With, X-ERP-API-KEY, Origin');
     header('Access-Control-Max-Age: 86400');
-
-    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'OPTIONS') {
-        http_response_code(204);
-        exit;
-    }
+    http_response_code(204);
+    exit;
 }
 
 // 2. CRITICAL Vercel PHP fix: normalize SCRIPT_NAME & PHP_SELF so Symfony's Request::prepareBaseUrl()
