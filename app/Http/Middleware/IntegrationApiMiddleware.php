@@ -10,8 +10,8 @@ class IntegrationApiMiddleware
 {
     private const CORS_HEADERS = [
         'Access-Control-Allow-Origin' => '*',
-        'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, OPTIONS',
-        'Access-Control-Allow-Headers' => 'Content-Type, Accept, X-ERP-API-KEY, Origin',
+        'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers' => 'Content-Type, Accept, Authorization, X-Requested-With, X-ERP-API-KEY, Origin',
         'Access-Control-Max-Age' => '86400',
     ];
 
@@ -23,8 +23,8 @@ class IntegrationApiMiddleware
 
         // Health endpoint stays publicly readable for connection indicator probes
         if (! $request->is('api/integration/health')) {
-            $expected = env('ERP_INTEGRATION_KEY', 'megah-abadi-sikat-2026');
-            $provided = (string) $request->header('X-ERP-API-KEY', $request->query('api_key', ''));
+            $expected = (string) env('ERP_INTEGRATION_KEY', 'megah-abadi-sikat-2026');
+            $provided = (string) ($request->header('X-ERP-API-KEY') ?: $request->query('api_key', ''));
 
             if ($expected !== '' && $provided !== '' && ! hash_equals($expected, $provided)) {
                 return response()->json([

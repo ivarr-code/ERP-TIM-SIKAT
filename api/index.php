@@ -5,6 +5,25 @@
  * Prepares writable /tmp directories & pre-seeded SQLite snapshot before booting Laravel.
  */
 
+// 1. Bulletproof CORS + instant OPTIONS preflight for /api/integration/* (even on cold start / file:// Origin: null)
+$requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+if (str_starts_with($requestUri, '/api/integration')) {
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Accept, Authorization, X-Requested-With, X-ERP-API-KEY, Origin');
+    header('Access-Control-Max-Age: 86400');
+
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+}
+
+// 2. CRITICAL Vercel PHP fix: normalize SCRIPT_NAME & PHP_SELF so Symfony's Request::prepareBaseUrl()
+// does NOT strip '/api' from '/api/integration/*' when the serverless entrypoint lives at api/index.php.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 $tmpDirs = [
     '/tmp/storage/framework/views',
     '/tmp/storage/framework/cache/data',
