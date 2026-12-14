@@ -2,118 +2,89 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BillingInvoice;
-use App\Models\DocumentFlow;
 use App\Models\Material;
-use App\Models\OutboundDelivery;
-use App\Models\PhysicalInventory;
 use App\Models\PurchaseOrder;
-use App\Models\PurchaseRequisition;
-use App\Models\SalesOrder;
-use App\Models\StockBalance;
-use App\Models\StockMovement;
 use App\Models\StockTransportOrder;
 use App\Services\PricingService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function index(PricingService $pricing): View
     {
-        $balances = StockBalance::with(['material', 'batch', 'location'])->get();
+        $today = now()->toDateString();
 
-        $totalStockValue = 0.0;
-        $totalInTransitQty = 0.0;
-        $totalInTransitValue = 0.0;
-        $totalGoldGram = 0.0;
-        $totalDiamondPcs = 0.0;
-        $totalDiamondCarat = 0.0;
+        // 1. Single aggregate SQL query for all KPI cards & pending counters
+        $summary = DB::selectOne("
+            SELECT
+                (SELECT COALESCE(SUM((sb.qty_available + sb.qty_in_transit) * CASE WHEN m.standard_cost > 0 THEN m.standard_cost ELSE (m.making_charge + m.stone_value) END), 0)
+                 FROM stock_balances sb
+                 INNER JOIN materials m ON m.id = sb.material_id) AS total_stock_value,
+                (SELECT COUNT(*) FROM purchase_orders WHERE status IN ('OPEN', 'PARTIAL_RECEIVED')) AS open_po_count,
+                (SELECT COALESCE(SUM(total_amount), 0) FROM sales_orders WHERE order_date = ?) AS today_sales,
+                (SELECT COUNT(*) FROM billing_invoices WHERE ar_status IN ('UNPAID', 'PARTIAL')) AS ar_unpaid_count,
+                (SELECT COALESCE(SUM(CASE WHEN total_amount > paid_amount THEN total_amount - paid_amount ELSE 0 END), 0)
+                 FROM billing_invoices WHERE ar_status IN ('UNPAID', 'PARTIAL')) AS ar_outstanding,
+                (SELECT COUNT(*) FROM purchase_requisitions WHERE status = 'PENDING_APPROVAL') AS pending_pr_count,
+                (SELECT COUNT(*) FROM physical_inventories WHERE status = 'PENDING_APPROVAL') AS pending_opname_count,
+                (SELECT COUNT(*) FROM outbound_deliveries WHERE pgi_status = 'PENDING') AS pending_delivery_count,
+                (SELECT price_per_gram FROM metal_prices WHERE metal_type = 'gold' ORDER BY effective_date DESC, id DESC LIMIT 1) AS gold_price,
+                (SELECT price_per_gram FROM metal_prices WHERE metal_type = 'silver' ORDER BY effective_date DESC, id DESC LIMIT 1) AS silver_price
+        ", [$today]);
 
-        foreach ($balances as $b) {
-            $mat = $b->material;
-            $unitVal = $mat->standard_cost > 0 ? $mat->standard_cost : $pricing->calculateMaterialPrice($mat, null, $b->batch)['unit_price'];
-            $totalStockValue += ($b->qty_available + $b->qty_in_transit) * $unitVal;
-            $totalInTransitQty += $b->qty_in_transit;
-            $totalInTransitValue += $b->qty_in_transit * $unitVal;
+        $pricing->seedCurrentPrices(
+            $summary && $summary->gold_price !== null ? (float) $summary->gold_price : null,
+            $summary && $summary->silver_price !== null ? (float) $summary->silver_price : null
+        );
 
-            if ($mat->metal_type === 'gold') {
-                $weightPerUnit = $mat->base_uom === 'gram' ? 1 : ($b->batch->actual_weight_gram ?: $mat->standard_weight_gram);
-                $totalGoldGram += $b->qty_available * $weightPerUnit;
-            }
-            if ($mat->has_dual_uom && $mat->code === 'RM-BTU-BRL') {
-                $totalDiamondPcs += $b->qty_available;
-                $totalDiamondCarat += (float) ($b->alt_qty_available ?? 0);
-            }
-        }
+        $totalStockValue = (float) ($summary->total_stock_value ?? 0);
+        $openPoCount = (int) ($summary->open_po_count ?? 0);
+        $todaySales = (float) ($summary->today_sales ?? 0);
+        $arUnpaidCount = (int) ($summary->ar_unpaid_count ?? 0);
+        $totalArOutstanding = (float) ($summary->ar_outstanding ?? 0);
+        $pendingPrCount = (int) ($summary->pending_pr_count ?? 0);
+        $pendingOpnameCount = (int) ($summary->pending_opname_count ?? 0);
+        $pendingDeliveryCount = (int) ($summary->pending_delivery_count ?? 0);
 
-        $openPoCount = PurchaseOrder::whereIn('status', ['OPEN', 'PARTIAL_RECEIVED'])->count();
-        $overduePos = PurchaseOrder::with(['supplier', 'destinationLocation'])
+        // 2. Actionable overdue POs (minimal eager load)
+        $overduePos = PurchaseOrder::with('supplier')
             ->whereIn('status', ['OPEN', 'PARTIAL_RECEIVED'])
-            ->whereDate('due_date', '<', now()->toDateString())
+            ->whereDate('due_date', '<', $today)
             ->orderBy('due_date')
             ->get();
 
-        $stoInTransit = StockTransportOrder::with(['fromLocation', 'toLocation', 'items.material'])
+        // 3. Actionable STOs in transit (minimal eager load)
+        $stoInTransit = StockTransportOrder::with(['fromLocation', 'toLocation'])
             ->where('status', 'DELIVERED_IN_TRANSIT')
             ->get();
 
-        $todaySales = SalesOrder::whereDate('order_date', now()->toDateString())->sum('total_amount');
-        $todaySalesCount = SalesOrder::whereDate('order_date', now()->toDateString())->count();
-
-        $arInvoices = BillingInvoice::whereIn('ar_status', ['UNPAID', 'PARTIAL'])->get();
-        $totalArOutstanding = $arInvoices->sum(fn ($i) => $i->outstandingAmount());
-        $totalRevenuePaid = BillingInvoice::sum('paid_amount');
-
-        $pendingPrCount = PurchaseRequisition::where('status', 'PENDING_APPROVAL')->count();
-        $pendingOpnameCount = PhysicalInventory::where('status', 'PENDING_APPROVAL')->count();
-        $pendingDeliveryCount = OutboundDelivery::where('pgi_status', 'PENDING')->count();
-
-        // Low stock materials check
-        $lowStockMaterials = Material::with('stockBalances')
-            ->get()
-            ->map(function ($m) {
-                $avail = (float) $m->stockBalances->sum('qty_available');
-                $transit = (float) $m->stockBalances->sum('qty_in_transit');
-                $m->total_available = $avail;
-                $m->total_transit = $transit;
-
-                return $m;
-            })
-            ->filter(fn ($m) => $m->min_stock > 0 && $m->total_available < $m->min_stock)
-            ->values();
-
-        $recentMovements = StockMovement::with(['material', 'batch', 'fromLocation', 'toLocation'])
-            ->latest()
+        // 4. Low stock materials in 1 single SQL aggregate query
+        $lowStockMaterials = Material::query()
+            ->select('materials.id', 'materials.code', 'materials.name', 'materials.base_uom', 'materials.min_stock')
+            ->selectRaw('COALESCE(SUM(stock_balances.qty_available), 0) AS total_available')
+            ->leftJoin('stock_balances', 'stock_balances.material_id', '=', 'materials.id')
+            ->where('materials.min_stock', '>', 0)
+            ->groupBy('materials.id', 'materials.code', 'materials.name', 'materials.base_uom', 'materials.min_stock')
+            ->havingRaw('COALESCE(SUM(stock_balances.qty_available), 0) < materials.min_stock')
+            ->orderBy('materials.code')
             ->limit(6)
-            ->get();
-
-        $recentFlows = DocumentFlow::latest()
-            ->limit(8)
             ->get();
 
         $metalPrices = $pricing->getCurrentMetalPrices();
 
         return view('dashboard', compact(
             'totalStockValue',
-            'totalInTransitQty',
-            'totalInTransitValue',
-            'totalGoldGram',
-            'totalDiamondPcs',
-            'totalDiamondCarat',
             'openPoCount',
             'overduePos',
             'stoInTransit',
             'todaySales',
-            'todaySalesCount',
             'totalArOutstanding',
-            'arInvoices',
-            'totalRevenuePaid',
+            'arUnpaidCount',
             'pendingPrCount',
             'pendingOpnameCount',
             'pendingDeliveryCount',
             'lowStockMaterials',
-            'recentMovements',
-            'recentFlows',
             'metalPrices'
         ));
     }

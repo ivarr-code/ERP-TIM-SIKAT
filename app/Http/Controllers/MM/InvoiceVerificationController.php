@@ -17,46 +17,56 @@ class InvoiceVerificationController extends Controller
 {
     public function index(Request $request): View
     {
-        $grOptions = GoodsReceipt::with(['items.poItem', 'items.material', 'location'])
+        $grs = GoodsReceipt::with(['items.poItem', 'items.material', 'location'])
             ->where('gr_type', 'PO')
             ->where('qc_status', 'PASSED')
             ->latest()
-            ->get()
-            ->map(function ($gr) {
-                $po = PurchaseOrder::with(['supplier', 'items'])->find($gr->reference_id);
-                if (! $po) {
-                    return null;
-                }
-                $passedItems = $gr->items->where('qc_status', 'PASSED');
-                $grQty = (float) $passedItems->sum('qty_received');
-                $grAmount = (float) $passedItems->sum(fn ($i) => $i->qty_received * ($i->poItem?->unit_price ?? 0));
-                $alreadyMatched = SupplierInvoice::where('gr_id', $gr->id)
-                    ->where('three_way_match_status', 'MATCHED')
-                    ->exists();
+            ->get();
 
-                return [
-                    'gr_id' => $gr->id,
-                    'gr_number' => $gr->gr_number,
-                    'received_at' => $gr->received_at->format('d M Y'),
-                    'delivery_note_ref' => $gr->delivery_note_ref,
-                    'po_id' => $po->id,
-                    'po_number' => $po->po_number,
-                    'supplier_id' => $po->supplier_id,
-                    'supplier_name' => $po->supplier->name,
-                    'po_qty' => (float) $po->items->sum('qty_ordered'),
-                    'po_amount' => (float) $po->total_amount,
-                    'gr_qty' => round($grQty, 3),
-                    'gr_amount' => round($grAmount, 2),
-                    'already_matched' => $alreadyMatched,
-                    'items_summary' => $passedItems->map(fn ($i) => $i->material->code.': '.$i->qty_received.' '.$i->material->base_uom.' @ Rp '.number_format($i->poItem?->unit_price ?? 0, 0, ',', '.'))->implode(', '),
-                ];
-            })
-            ->filter()
-            ->values();
+        $poIds = $grs->pluck('reference_id')->filter()->unique();
+        $poMap = $poIds->isNotEmpty()
+            ? PurchaseOrder::with(['supplier', 'items'])->whereIn('id', $poIds)->get()->keyBy('id')
+            : collect();
+
+        $grIds = $grs->pluck('id');
+        $matchedGrIds = $grIds->isNotEmpty()
+            ? SupplierInvoice::whereIn('gr_id', $grIds)
+                ->where('three_way_match_status', 'MATCHED')
+                ->pluck('gr_id')
+                ->flip()
+            : collect();
+
+        $grOptions = $grs->map(function ($gr) use ($poMap, $matchedGrIds) {
+            $po = $poMap->get($gr->reference_id);
+            if (! $po) {
+                return null;
+            }
+            $passedItems = $gr->items->where('qc_status', 'PASSED');
+            $grQty = (float) $passedItems->sum('qty_received');
+            $grAmount = (float) $passedItems->sum(fn ($i) => $i->qty_received * ($i->poItem?->unit_price ?? 0));
+
+            return [
+                'gr_id' => $gr->id,
+                'gr_number' => $gr->gr_number,
+                'received_at' => $gr->received_at->format('d M Y'),
+                'delivery_note_ref' => $gr->delivery_note_ref,
+                'po_id' => $po->id,
+                'po_number' => $po->po_number,
+                'supplier_id' => $po->supplier_id,
+                'supplier_name' => $po->supplier->name,
+                'po_qty' => (float) $po->items->sum('qty_ordered'),
+                'po_amount' => (float) $po->total_amount,
+                'gr_qty' => round($grQty, 3),
+                'gr_amount' => round($grAmount, 2),
+                'already_matched' => $matchedGrIds->has($gr->id),
+                'items_summary' => $passedItems->map(fn ($i) => $i->material->code.': '.$i->qty_received.' '.$i->material->base_uom.' @ Rp '.number_format($i->poItem?->unit_price ?? 0, 0, ',', '.'))->implode(', '),
+            ];
+        })->filter()->values();
 
         $invoices = SupplierInvoice::with(['purchaseOrder', 'goodsReceipt', 'supplier', 'verifier'])
             ->latest()
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         $selectedGrId = $request->integer('gr_id') ?: ($grOptions->firstWhere('already_matched', false)['gr_id'] ?? null);
         $highlightId = $request->integer('highlight') ?: null;

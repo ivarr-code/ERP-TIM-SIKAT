@@ -27,7 +27,7 @@ class StockTransportOrderController extends Controller
             'items.batch',
             'outboundDeliveries',
             'goodsReceipts',
-        ])->latest()->get();
+        ])->latest()->paginate(20)->withQueryString();
 
         return view('mm.sto.index', compact('stos'));
     }

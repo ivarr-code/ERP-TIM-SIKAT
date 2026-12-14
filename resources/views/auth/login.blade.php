@@ -11,7 +11,7 @@
 <body class="min-h-screen w-full overflow-y-auto relative bg-[#162231] flex flex-col items-center justify-center py-8 px-4 font-['Inter',sans-serif] text-slate-900">
     {{-- Pinned Full-Screen Gold Jewelry Backdrop --}}
     <div class="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden">
-        <img src="{{ asset('images/branding/EMAS3.jpeg') }}" alt=""
+        <img src="{{ asset('images/branding/EMAS3.jpeg') }}" alt="" decoding="async"
              class="w-full h-full object-cover object-center opacity-40 brightness-95 saturate-110">
         <div class="absolute inset-0 bg-gradient-to-br from-[#111b27]/70 via-[#162231]/55 to-[#1b2a3b]/65"></div>
     </div>

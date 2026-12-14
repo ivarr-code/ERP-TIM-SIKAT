@@ -21,7 +21,8 @@ class PhysicalInventoryController extends Controller
     {
         $inventories = PhysicalInventory::with(['location', 'creator', 'approver', 'items'])
             ->latest()
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
         $locations = Location::orderBy('id')->get();
 
         return view('mm.opname.index', compact('inventories', 'locations'));

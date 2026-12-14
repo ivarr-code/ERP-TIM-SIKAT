@@ -2,7 +2,7 @@
     {{-- SIMULASI SCAN MODAL --}}
     <div x-show="simOpen"
          x-transition.opacity.duration.150ms
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
          @keydown.escape.window="simOpen = false">
         <div @click.away="simOpen = false"
              class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
@@ -19,7 +19,7 @@
             </div>
 
             <div class="px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap gap-2 items-center">
-                <input type="text" x-model="search" @input.debounce.200ms="fetchBarcodes()"
+                <input type="text" x-model="search"
                        placeholder="Cari serial, SPK, atau nama item..."
                        class="erp-input flex-1 min-w-[200px]">
                 <select x-model="mode" @change="fetchBarcodes()" class="erp-input !w-auto">
@@ -35,7 +35,7 @@
 
             <div class="flex-1 overflow-y-auto divide-y divide-slate-100">
                 <div x-show="loading" class="p-10 text-center text-xs text-slate-400">Memuat barcode aktif...</div>
-                <div x-show="!loading && items.length === 0" class="p-10 text-center text-xs text-slate-500">
+                <div x-show="!loading && filteredItems().length === 0" class="p-10 text-center text-xs text-slate-500">
                     Tidak ada barcode yang sesuai.
                     <template x-if="filterByLocation">
                         <button @click="filterByLocation = false; fetchBarcodes()" class="block mx-auto mt-2 text-[#0a6ed1] font-medium hover:underline">
@@ -43,7 +43,7 @@
                         </button>
                     </template>
                 </div>
-                <template x-for="item in items" :key="item.batch_id + '-' + item.location_id">
+                <template x-for="item in filteredItems()" :key="item.batch_id + '-' + item.location_id">
                     <div @click="pickBarcode(item)"
                          class="px-5 py-3 hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-4 transition">
                         <div class="min-w-0">
@@ -80,7 +80,7 @@
     {{-- CAMERA SCANNER MODAL --}}
     <div x-show="camOpen"
          x-transition.opacity.duration.150ms
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-[2px]"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4"
          @keydown.escape.window="closeCamera()">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
@@ -110,6 +110,7 @@
             filterByLocation: false,
             items: [],
             loading: false,
+            fetchCtrl: null,
             onSelectCallback: null,
 
             camOpen: false,
@@ -138,18 +139,32 @@
                 };
             },
 
+            filteredItems() {
+                const q = (this.search || '').trim().toLowerCase();
+                if (!q) return this.items;
+                return this.items.filter(item =>
+                    (item.serial_number && item.serial_number.toLowerCase().includes(q)) ||
+                    (item.barcode && item.barcode.toLowerCase().includes(q)) ||
+                    (item.spk_number && item.spk_number.toLowerCase().includes(q)) ||
+                    (item.material_code && item.material_code.toLowerCase().includes(q)) ||
+                    (item.material_name && item.material_name.toLowerCase().includes(q)) ||
+                    (item.location_code && item.location_code.toLowerCase().includes(q))
+                );
+            },
+
             async fetchBarcodes() {
+                if (this.fetchCtrl) this.fetchCtrl.abort();
+                this.fetchCtrl = new AbortController();
                 this.loading = true;
                 try {
                     const params = new URLSearchParams({ mode: this.mode });
                     if (this.filterByLocation && this.initialLocationId) params.set('location_id', this.initialLocationId);
                     if (this.materialId) params.set('material_id', this.materialId);
-                    if (this.search.trim()) params.set('q', this.search.trim());
-                    const res = await fetch(`{{ route('api.barcodes.active') }}?${params.toString()}`);
+                    const res = await fetch(`{{ route('api.barcodes.active') }}?${params.toString()}`, { signal: this.fetchCtrl.signal });
                     const data = await res.json();
                     this.items = data.items || [];
                 } catch (e) {
-                    this.items = [];
+                    if (e.name !== 'AbortError') this.items = [];
                 } finally {
                     this.loading = false;
                 }
@@ -162,7 +177,31 @@
                 }
             },
 
+            ensureQrLib() {
+                if (typeof Html5Qrcode !== 'undefined') return Promise.resolve();
+                return new Promise((resolve, reject) => {
+                    const existing = document.getElementById('erp-html5-qrcode-lib');
+                    if (existing) {
+                        existing.addEventListener('load', resolve, { once: true });
+                        existing.addEventListener('error', reject, { once: true });
+                        return;
+                    }
+                    const s = document.createElement('script');
+                    s.id = 'erp-html5-qrcode-lib';
+                    s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+                    s.onload = resolve;
+                    s.onerror = reject;
+                    document.head.appendChild(s);
+                });
+            },
+
             async startCamera() {
+                try {
+                    await this.ensureQrLib();
+                } catch (_) {
+                    this.camError = 'Gagal memuat modul kamera — gunakan "Simulasi Scan" atau scanner USB.';
+                    return;
+                }
                 if (typeof Html5Qrcode === 'undefined') {
                     this.camError = 'Kamera tidak tersedia — gunakan "Simulasi Scan" atau scanner USB.';
                     return;

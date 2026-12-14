@@ -24,14 +24,19 @@ class PurchaseRequisitionController extends Controller
             $query->where('status', $request->status);
         }
 
-        $requisitions = $query->latest()->get();
+        $requisitions = $query->latest()->paginate(20)->withQueryString();
+
+        $grouped = PurchaseRequisition::query()
+            ->select('status', DB::raw('COUNT(*) AS cnt'))
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
 
         $counts = [
-            'ALL' => PurchaseRequisition::count(),
-            'PENDING_APPROVAL' => PurchaseRequisition::where('status', 'PENDING_APPROVAL')->count(),
-            'RELEASED' => PurchaseRequisition::where('status', 'RELEASED')->count(),
-            'CONVERTED_TO_PO' => PurchaseRequisition::where('status', 'CONVERTED_TO_PO')->count(),
-            'REJECTED' => PurchaseRequisition::where('status', 'REJECTED')->count(),
+            'ALL' => (int) $grouped->sum(),
+            'PENDING_APPROVAL' => (int) ($grouped['PENDING_APPROVAL'] ?? 0),
+            'RELEASED' => (int) ($grouped['RELEASED'] ?? 0),
+            'CONVERTED_TO_PO' => (int) ($grouped['CONVERTED_TO_PO'] ?? 0),
+            'REJECTED' => (int) ($grouped['REJECTED'] ?? 0),
         ];
 
         return view('mm.pr.index', compact('requisitions', 'counts'));

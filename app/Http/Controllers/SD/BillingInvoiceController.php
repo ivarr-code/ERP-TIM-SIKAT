@@ -19,7 +19,8 @@ class BillingInvoiceController extends Controller
     {
         $invoices = BillingInvoice::with(['salesOrder.salesLocation', 'delivery', 'customer'])
             ->latest()
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         // Deliveries with PGI POSTED (SO only) ready for one-click VF01 Billing!
         $readyDeliveries = OutboundDelivery::with(['fromLocation', 'items.material', 'items.batch'])
@@ -29,16 +30,25 @@ class BillingInvoiceController extends Controller
             ->latest()
             ->get();
 
-        $readySoMap = SalesOrder::with('customer')
-            ->whereIn('id', $readyDeliveries->pluck('reference_id'))
-            ->get()
-            ->keyBy('id');
+        $readySoIds = $readyDeliveries->pluck('reference_id')->filter()->unique();
+        $readySoMap = $readySoIds->isNotEmpty()
+            ? SalesOrder::with('customer')->whereIn('id', $readySoIds)->get()->keyBy('id')
+            : collect();
+
+        $agg = DB::selectOne("
+            SELECT
+                COALESCE(SUM(total_amount), 0) AS total_invoiced,
+                COALESCE(SUM(paid_amount), 0) AS total_paid,
+                COALESCE(SUM(CASE WHEN total_amount > paid_amount THEN total_amount - paid_amount ELSE 0 END), 0) AS total_outstanding,
+                SUM(CASE WHEN ar_status IN ('UNPAID', 'PARTIAL') THEN 1 ELSE 0 END) AS unpaid_count
+            FROM billing_invoices
+        ");
 
         $kpis = [
-            'total_invoiced' => (float) $invoices->sum('total_amount'),
-            'total_paid' => (float) $invoices->sum('paid_amount'),
-            'total_outstanding' => (float) $invoices->sum(fn ($i) => $i->outstandingAmount()),
-            'unpaid_count' => $invoices->whereIn('ar_status', ['UNPAID', 'PARTIAL'])->count(),
+            'total_invoiced' => (float) ($agg->total_invoiced ?? 0),
+            'total_paid' => (float) ($agg->total_paid ?? 0),
+            'total_outstanding' => (float) ($agg->total_outstanding ?? 0),
+            'unpaid_count' => (int) ($agg->unpaid_count ?? 0),
         ];
 
         return view('sd.billing.index', compact('invoices', 'readyDeliveries', 'readySoMap', 'kpis'));

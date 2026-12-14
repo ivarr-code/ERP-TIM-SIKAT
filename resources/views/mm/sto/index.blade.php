@@ -65,5 +65,8 @@
                 </tbody>
             </table>
         </div>
+        @if($stos->hasPages())
+            <div class="px-5 py-3 border-t border-slate-100">{{ $stos->links() }}</div>
+        @endif
     </div>
 @endsection

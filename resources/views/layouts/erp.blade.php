@@ -28,9 +28,22 @@
         }
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
-    <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
     <style>
+        #erp-top-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2.5px;
+            width: 0%;
+            background: linear-gradient(90deg, #f59e0b, #38bdf8, #2563eb);
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+        }
+        #erp-top-loader.active { opacity: 1; }
+        .erp-btn-loading { opacity: 0.72; pointer-events: none; cursor: wait; }
         [x-cloak] { display: none !important; }
         body { background-color: #f1f5f9; color: #0f172a; font-family: 'Inter', system-ui, sans-serif; }
         .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -213,11 +226,14 @@
       @keydown.window.ctrl.k.prevent="openPalette()"
       @keydown.window.meta.k.prevent="openPalette()">
 
+    {{-- INSTANT TOP NAVIGATION / SUBMIT PROGRESS BAR --}}
+    <div id="erp-top-loader" class="no-print"></div>
+
     {{-- UNIFIED FULL-WIDTH TOP SHELL BAR (ZERO SEAM BETWEEN LOGO & NAVBAR) --}}
     <header class="no-print sticky top-0 z-30 h-16 w-full relative overflow-visible bg-[#162231] text-white border-b border-amber-400/35 shadow-sm">
         {{-- Inner Clipped Background Wrapper (dropdowns remain unclipped) --}}
         <div class="absolute inset-0 overflow-hidden pointer-events-none select-none">
-            <img src="{{ asset('images/branding/EMAS 2.webp') }}" alt=""
+            <img src="{{ asset('images/branding/EMAS 2.webp') }}" alt="" decoding="async"
                  class="w-full h-full object-cover object-center opacity-55 brightness-90 saturate-110">
             <div class="absolute inset-0"
                  style="background: linear-gradient(90deg, rgba(22,34,49,0.97) 0%, rgba(22,34,49,0.93) 18%, rgba(22,34,49,0.72) 38%, rgba(28,36,46,0.45) 65%, rgba(36,30,18,0.40) 100%);"></div>
@@ -259,7 +275,7 @@
 
                 {{-- Frosted Dark Search Bar --}}
                 <button type="button" @click="openPalette()"
-                        class="hidden sm:flex items-center justify-between gap-4 w-full max-w-sm h-9 px-3.5 rounded-lg bg-slate-950/65 hover:bg-slate-950/80 backdrop-blur-md border border-amber-300/20 text-xs text-slate-100 transition shadow-xs">
+                        class="hidden sm:flex items-center justify-between gap-4 w-full max-w-sm h-9 px-3.5 rounded-lg bg-slate-950/78 hover:bg-slate-950/90 border border-amber-300/20 text-xs text-slate-100 transition shadow-xs">
                     <span class="flex items-center gap-2 truncate">
                         <svg class="w-3.5 h-3.5 text-amber-300/90 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -273,8 +289,8 @@
                 <div class="flex items-center gap-2.5 shrink-0 overflow-visible">
                     <form action="{{ route('switch-role') }}" method="POST">
                         @csrf
-                        <select name="role" onchange="this.form.submit()" aria-label="Ganti Role"
-                                class="h-8 text-xs font-medium rounded-full bg-slate-950/65 hover:bg-slate-950/80 backdrop-blur-md border border-amber-300/25 text-white pl-3 pr-7 focus:outline-none focus:border-amber-300 cursor-pointer transition shadow-xs">
+                        <select name="role" onchange="window.erpStartLoader && window.erpStartLoader(); this.form.submit()" aria-label="Ganti Role"
+                                class="h-8 text-xs font-medium rounded-full bg-slate-950/78 hover:bg-slate-950/90 border border-amber-300/25 text-white pl-3 pr-7 focus:outline-none focus:border-amber-300 cursor-pointer transition shadow-xs">
                             @foreach(\App\Models\User::ROLES as $roleKey => $roleLabel)
                                 <option value="{{ $roleKey }}" @selected($user->role === $roleKey) class="bg-[#162231] text-white">{{ $roleLabel }}</option>
                             @endforeach
@@ -316,7 +332,7 @@
     <div class="flex flex-1 min-h-0">
         {{-- MOBILE SIDEBAR BACKDROP --}}
         <div x-show="sidebarOpen" @click="sidebarOpen = false" x-cloak
-             class="fixed inset-0 top-16 bg-slate-950/50 backdrop-blur-[1px] z-20 lg:hidden"></div>
+             class="fixed inset-0 top-16 bg-slate-950/55 z-20 lg:hidden"></div>
 
         {{-- DEEP NAVY SIDEBAR WITH SOFT-FADED GOLD BULLION BACKGROUND --}}
         <aside :class="sidebarOpen ? 'translate-x-0 w-[240px]' : '-translate-x-full lg:translate-x-0 lg:w-0 lg:border-r-0 lg:overflow-hidden'"
@@ -324,7 +340,7 @@
             <div class="w-[240px] h-full relative flex flex-col justify-between overflow-hidden">
                 {{-- Bottom Decorative Gold Bars Layer with Vertical Alpha Mask --}}
                 <div class="absolute inset-x-0 bottom-0 h-72 pointer-events-none select-none overflow-hidden">
-                    <img src="{{ asset('images/branding/EMAS.jpg') }}" alt=""
+                    <img src="{{ asset('images/branding/EMAS.jpg') }}" alt="" decoding="async"
                          class="w-full h-full object-cover object-bottom opacity-65 brightness-75 saturate-95"
                          style="-webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.65) 35%, rgba(0,0,0,0.18) 70%, transparent 100%); mask-image: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.65) 35%, rgba(0,0,0,0.18) 70%, transparent 100%);">
                     <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#111b27]/90 via-[#111b27]/45 to-transparent"></div>
@@ -361,7 +377,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </button>
-                            <div x-show="sec.pengadaan" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/80 backdrop-blur-[2px]">
+                            <div x-show="sec.pengadaan" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/92">
                                 @foreach($pengadaanLinks as $item)
                                     @php $active = request()->routeIs($item['route']); @endphp
                                     <a href="{{ $item['url'] }}"
@@ -394,7 +410,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </button>
-                            <div x-show="sec.gudang" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/80 backdrop-blur-[2px]">
+                            <div x-show="sec.gudang" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/92">
                                 @foreach($gudangLinks as $item)
                                     @php $active = request()->routeIs($item['route']); @endphp
                                     <a href="{{ $item['url'] }}"
@@ -427,7 +443,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </button>
-                            <div x-show="sec.penjualan" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/80 backdrop-blur-[2px]">
+                            <div x-show="sec.penjualan" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/92">
                                 @foreach($penjualanLinks as $item)
                                     @php $active = request()->routeIs($item['route']); @endphp
                                     <a href="{{ $item['url'] }}"
@@ -452,7 +468,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </button>
-                            <div x-show="sec.master" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/80 backdrop-blur-[2px]">
+                            <div x-show="sec.master" x-cloak x-transition.opacity.duration.150ms class="mt-1 space-y-0.5 p-1 rounded-lg bg-[#162231]/92">
                                 @foreach($masterLinks as $item)
                                     @php
                                         $isSuppliersTab = $item['label'] === 'Pemasok' && request()->routeIs('mm.materials.index') && request('tab') === 'suppliers';
@@ -537,7 +553,7 @@
     <div x-show="paletteOpen" x-cloak
          x-transition.opacity.duration.150ms
          @keydown.escape.window="paletteOpen = false"
-         class="no-print fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-slate-950/55 backdrop-blur-[2px] p-4">
+         class="no-print fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-slate-950/60 p-4">
         <div @click.away="paletteOpen = false"
              class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
             <form @submit.prevent="submitTCode()" class="flex items-center border-b border-slate-100 px-4">
@@ -646,6 +662,57 @@
                 }
             }
         }
+
+        // Instant Perceived Speed: lightweight top loading bar & double-submit protection
+        (function () {
+            const bar = document.getElementById('erp-top-loader');
+            let timer = null;
+
+            window.erpStartLoader = function () {
+                if (!bar) return;
+                clearTimeout(timer);
+                bar.classList.add('active');
+                bar.style.width = '32%';
+                timer = setTimeout(() => { bar.style.width = '78%'; }, 160);
+            };
+
+            window.addEventListener('pageshow', () => {
+                if (!bar) return;
+                clearTimeout(timer);
+                bar.classList.remove('active');
+                bar.style.width = '0%';
+                document.querySelectorAll('.erp-btn-loading').forEach(btn => {
+                    btn.classList.remove('erp-btn-loading');
+                    btn.disabled = false;
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest('a[href]');
+                if (!a) return;
+                const href = a.getAttribute('href') || '';
+                if (
+                    a.target === '_blank' ||
+                    a.hasAttribute('download') ||
+                    e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
+                    href === '' || href.startsWith('#') || href.startsWith('javascript:')
+                ) return;
+                window.erpStartLoader();
+            });
+
+            document.addEventListener('submit', (e) => {
+                const form = e.target;
+                if (!form || form.hasAttribute('data-no-loader')) return;
+                window.erpStartLoader();
+                const submitBtn = e.submitter || form.querySelector('button[type="submit"]:not([disabled])');
+                if (submitBtn && !submitBtn.dataset.loadingBound) {
+                    submitBtn.dataset.loadingBound = '1';
+                    submitBtn.classList.add('erp-btn-loading');
+                    // Defer disable by 1 tick so submitter name/value still posts cleanly
+                    setTimeout(() => { submitBtn.disabled = true; }, 0);
+                }
+            });
+        })();
     </script>
     @stack('scripts')
 </body>

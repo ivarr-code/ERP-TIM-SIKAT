@@ -8,6 +8,32 @@ use App\Models\MetalPrice;
 
 class PricingService
 {
+    /** @var array<string, float> */
+    protected array $dailyPriceCache = [];
+
+    /** @var array{gold: ?object, silver: ?object}|null */
+    protected ?array $currentPricesCache = null;
+
+    /**
+     * Prime current gold & silver prices from a combined shell query to avoid redundant DB round-trips.
+     */
+    public function seedCurrentPrices(?float $goldPrice, ?float $silverPrice): void
+    {
+        $today = now()->toDateString();
+
+        $this->currentPricesCache = [
+            'gold' => $goldPrice !== null ? (object) ['price_per_gram' => $goldPrice, 'metal_type' => 'gold'] : null,
+            'silver' => $silverPrice !== null ? (object) ['price_per_gram' => $silverPrice, 'metal_type' => 'silver'] : null,
+        ];
+
+        if ($goldPrice !== null) {
+            $this->dailyPriceCache["gold|{$today}"] = $goldPrice;
+        }
+        if ($silverPrice !== null) {
+            $this->dailyPriceCache["silver|{$today}"] = $silverPrice;
+        }
+    }
+
     public function getDailyMetalPrice(?string $metalType, ?string $date = null): float
     {
         if (! $metalType) {
@@ -15,31 +41,56 @@ class PricingService
         }
 
         $date = $date ?? now()->toDateString();
+        $cacheKey = "{$metalType}|{$date}";
+
+        if (array_key_exists($cacheKey, $this->dailyPriceCache)) {
+            return $this->dailyPriceCache[$cacheKey];
+        }
 
         $price = MetalPrice::query()
             ->where('metal_type', $metalType)
             ->whereDate('effective_date', '<=', $date)
             ->orderByDesc('effective_date')
             ->orderByDesc('id')
-            ->first();
+            ->value('price_per_gram');
 
-        if (! $price) {
+        if ($price === null) {
             $price = MetalPrice::query()
                 ->where('metal_type', $metalType)
                 ->orderByDesc('effective_date')
                 ->orderByDesc('id')
-                ->first();
+                ->value('price_per_gram');
         }
 
-        return $price ? (float) $price->price_per_gram : 0.0;
+        return $this->dailyPriceCache[$cacheKey] = $price !== null ? (float) $price : 0.0;
     }
 
     public function getCurrentMetalPrices(): array
     {
-        $gold = MetalPrice::where('metal_type', 'gold')->orderByDesc('effective_date')->orderByDesc('id')->first();
-        $silver = MetalPrice::where('metal_type', 'silver')->orderByDesc('effective_date')->orderByDesc('id')->first();
+        if ($this->currentPricesCache !== null) {
+            return $this->currentPricesCache;
+        }
 
-        return [
+        $latest = MetalPrice::query()
+            ->whereIn('metal_type', ['gold', 'silver'])
+            ->orderByDesc('effective_date')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('metal_type')
+            ->keyBy('metal_type');
+
+        $gold = $latest->get('gold');
+        $silver = $latest->get('silver');
+        $today = now()->toDateString();
+
+        if ($gold) {
+            $this->dailyPriceCache["gold|{$today}"] = (float) $gold->price_per_gram;
+        }
+        if ($silver) {
+            $this->dailyPriceCache["silver|{$today}"] = (float) $silver->price_per_gram;
+        }
+
+        return $this->currentPricesCache = [
             'gold' => $gold,
             'silver' => $silver,
         ];

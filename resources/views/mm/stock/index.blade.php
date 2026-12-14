@@ -56,7 +56,7 @@
 
             <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs font-medium">
                 <button type="button" @click="tab = 'balance'" :class="tab === 'balance' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'"
-                        class="px-3 py-1.5 rounded-md transition">Saldo ({{ $balances->count() }})</button>
+                        class="px-3 py-1.5 rounded-md transition">Saldo ({{ $balances->total() }})</button>
                 <button type="button" @click="tab = 'ledger'" :class="tab === 'ledger' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'"
                         class="px-3 py-1.5 rounded-md transition">Mutasi ({{ $movements->count() }})</button>
             </div>
@@ -125,6 +125,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($balances->hasPages())
+                <div class="px-5 py-3 border-t border-slate-100">{{ $balances->links() }}</div>
+            @endif
         </div>
 
         {{-- Movement Ledger (5 Columns) --}}
@@ -164,7 +167,7 @@
         </div>
 
         {{-- Slide-Over Detail Drawer --}}
-        <div x-show="detail" x-cloak class="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-[1px]">
+        <div x-show="detail" x-cloak class="fixed inset-0 z-50 flex justify-end bg-slate-900/45">
             <div @click.away="detail = null" class="bg-white w-full max-w-sm h-full shadow-2xl flex flex-col">
                 <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-900">Detail Stok Batch</h3>

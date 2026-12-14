@@ -27,13 +27,13 @@ class OutboundDeliveryController extends Controller
             'items.material',
             'items.batch',
             'billingInvoice',
-        ])->latest()->get();
+        ])->latest()->paginate(20)->withQueryString();
 
-        // Preload references cleanly
-        $soIds = $deliveries->where('delivery_type', 'SO')->pluck('reference_id')->unique();
-        $stoIds = $deliveries->where('delivery_type', 'STO')->pluck('reference_id')->unique();
-        $soMap = SalesOrder::with('customer')->whereIn('id', $soIds)->get()->keyBy('id');
-        $stoMap = StockTransportOrder::whereIn('id', $stoIds)->get()->keyBy('id');
+        // Preload references cleanly (skip query when empty)
+        $soIds = $deliveries->getCollection()->where('delivery_type', 'SO')->pluck('reference_id')->filter()->unique();
+        $stoIds = $deliveries->getCollection()->where('delivery_type', 'STO')->pluck('reference_id')->filter()->unique();
+        $soMap = $soIds->isNotEmpty() ? SalesOrder::with('customer')->whereIn('id', $soIds)->get()->keyBy('id') : collect();
+        $stoMap = $stoIds->isNotEmpty() ? StockTransportOrder::whereIn('id', $stoIds)->get()->keyBy('id') : collect();
 
         // Open SOs & STOs awaiting delivery creation
         $openSos = SalesOrder::with(['customer', 'salesLocation', 'items.material'])

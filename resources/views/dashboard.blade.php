@@ -222,11 +222,11 @@
                 ];
             }
 
-            if ($arInvoices->isNotEmpty()) {
+            if ($arUnpaidCount > 0) {
                 $todos[] = [
                     'dot' => 'bg-teal-600',
                     'btnClass' => 'bg-teal-600 hover:bg-teal-700 text-white',
-                    'title' => "{$arInvoices->count()} Invoice Belum Lunas",
+                    'title' => "{$arUnpaidCount} Invoice Belum Lunas",
                     'sub' => 'Total piutang '.\App\Support\ErpFormat::rupiah($totalArOutstanding),
                     'btn' => 'Catat Bayar',
                     'url' => route('sd.billing.index'),

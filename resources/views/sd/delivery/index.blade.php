@@ -112,6 +112,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($deliveries->hasPages())
+                <div class="px-5 py-3 border-t border-slate-100">{{ $deliveries->links() }}</div>
+            @endif
         </div>
     </div>
 @endsection

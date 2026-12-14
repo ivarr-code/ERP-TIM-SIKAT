@@ -20,6 +20,7 @@ class PurchaseOrderController extends Controller
 {
     public function index(Request $request): View
     {
+        $today = now()->toDateString();
         $query = PurchaseOrder::with(['supplier', 'destinationLocation', 'purchaseRequisition', 'items.material', 'goodsReceipts', 'supplierInvoices']);
 
         $filter = $request->string('filter', 'all')->toString();
@@ -27,21 +28,32 @@ class PurchaseOrderController extends Controller
             $query->whereIn('status', ['OPEN', 'PARTIAL_RECEIVED']);
         } elseif ($filter === 'overdue') {
             $query->whereIn('status', ['OPEN', 'PARTIAL_RECEIVED'])
-                ->whereDate('due_date', '<', now()->toDateString());
+                ->whereDate('due_date', '<', $today);
         } elseif ($filter === 'received') {
             $query->whereIn('status', ['RECEIVED', 'CLOSED']);
         }
 
-        $orders = $query->orderByRaw("CASE WHEN status IN ('OPEN','PARTIAL_RECEIVED') AND due_date < ? THEN 0 ELSE 1 END", [now()->toDateString()])
+        $orders = $query->orderByRaw("CASE WHEN status IN ('OPEN','PARTIAL_RECEIVED') AND due_date < ? THEN 0 ELSE 1 END", [$today])
             ->latest()
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
+
+        $agg = DB::selectOne("
+            SELECT
+                COUNT(*) AS total_all,
+                SUM(CASE WHEN status IN ('OPEN', 'PARTIAL_RECEIVED') THEN 1 ELSE 0 END) AS total_open,
+                SUM(CASE WHEN status IN ('OPEN', 'PARTIAL_RECEIVED') AND due_date < ? THEN 1 ELSE 0 END) AS total_overdue,
+                SUM(CASE WHEN status IN ('RECEIVED', 'CLOSED') THEN 1 ELSE 0 END) AS total_received,
+                COALESCE(SUM(CASE WHEN status IN ('OPEN', 'PARTIAL_RECEIVED') THEN total_amount ELSE 0 END), 0) AS open_value
+            FROM purchase_orders
+        ", [$today]);
 
         $stats = [
-            'all' => PurchaseOrder::count(),
-            'open' => PurchaseOrder::whereIn('status', ['OPEN', 'PARTIAL_RECEIVED'])->count(),
-            'overdue' => PurchaseOrder::whereIn('status', ['OPEN', 'PARTIAL_RECEIVED'])->whereDate('due_date', '<', now()->toDateString())->count(),
-            'received' => PurchaseOrder::whereIn('status', ['RECEIVED', 'CLOSED'])->count(),
-            'open_value' => PurchaseOrder::whereIn('status', ['OPEN', 'PARTIAL_RECEIVED'])->sum('total_amount'),
+            'all' => (int) ($agg->total_all ?? 0),
+            'open' => (int) ($agg->total_open ?? 0),
+            'overdue' => (int) ($agg->total_overdue ?? 0),
+            'received' => (int) ($agg->total_received ?? 0),
+            'open_value' => (float) ($agg->open_value ?? 0),
         ];
 
         $releasedPrs = PurchaseRequisition::with('items.material')->where('status', 'RELEASED')->latest()->get();

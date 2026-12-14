@@ -102,7 +102,7 @@
                                     <div class="w-20" x-show="item.pricing?.is_metal_formula">
                                         <label class="block text-[10.5px] text-slate-400 mb-1">Berat (g)</label>
                                         <input type="number" step="0.001" min="0.001" :name="`items[${idx}][weight_gram]`"
-                                               x-model.number="item.weight_gram" @change="refreshItem(item)"
+                                               x-model.number="item.weight_gram" @input="recalcItemPriceLocal(item)"
                                                class="erp-input !py-1.5 font-mono text-right text-xs">
                                     </div>
                                     <div class="w-20">
@@ -247,15 +247,32 @@
                 locationId: defaultLocId, channel: defaultChannel, locChannelMap,
                 scanCode: '', manualMatId: '', scanFeedback: '', scanError: false,
                 items: [], allowBackorder: false, autoCreatePr: false, uidCounter: 1,
+                busyScan: false, busyAdd: false, locTimer: null,
 
+                recalcItemPriceLocal(item) {
+                    if (!item || !item.pricing || !item.pricing.is_metal_formula) return;
+                    const w = Math.max(0, Number(item.weight_gram || 0));
+                    const purity = Number(item.pricing.purity || 0);
+                    const daily = Number(item.pricing.daily_metal_price || 0);
+                    const making = Number(item.pricing.making_charge || 0);
+                    const stone = Number(item.pricing.stone_value || 0);
+                    const metalVal = Math.round(w * (purity / 1000) * daily * 100) / 100;
+                    item.pricing.weight_gram = w;
+                    item.pricing.metal_value = metalVal;
+                    item.pricing.unit_price = Math.round((metalVal + making + stone) * 100) / 100;
+                },
                 onLocationChange() {
                     if (this.locChannelMap[this.locationId]) this.channel = this.locChannelMap[this.locationId];
-                    this.items.forEach(item => { item.batch_id = ''; this.refreshItem(item); });
+                    clearTimeout(this.locTimer);
+                    this.locTimer = setTimeout(() => {
+                        this.items.forEach(item => { item.batch_id = ''; this.refreshItem(item); });
+                    }, 300);
                 },
                 async scanBarcode(code) {
                     const clean = (code || '').trim();
-                    if (!clean) return;
-                    this.scanFeedback = ''; this.scanError = false;
+                    if (!clean || this.busyScan) return;
+                    this.busyScan = true;
+                    this.scanFeedback = 'Membaca barcode...'; this.scanError = false;
                     try {
                         const res = await fetch(`{{ route('api.barcodes.lookup') }}?code=${encodeURIComponent(clean)}&location_id=${this.locationId}`);
                         const data = await res.json();
@@ -282,23 +299,30 @@
                         this.scanCode = '';
                     } catch (e) {
                         this.scanError = true; this.scanFeedback = 'Gagal membaca barcode.';
+                    } finally {
+                        this.busyScan = false;
                     }
                 },
                 async addManualMaterial() {
-                    if (!this.manualMatId) return;
-                    const res = await fetch(`{{ route('api.availability-check') }}?material_id=${this.manualMatId}&location_id=${this.locationId}`);
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    const mat = data.material;
-                    const firstBatch = data.availability.local_batches && data.availability.local_batches[0];
-                    this.items.push({
-                        uid: this.uidCounter++, material_id: mat.id, material_code: mat.code, material_name: mat.name,
-                        base_uom: mat.base_uom, alt_uom: mat.alt_uom || '', has_dual_uom: Boolean(mat.has_dual_uom),
-                        batch_id: firstBatch ? firstBatch.batch_id : '',
-                        qty: 1, alt_qty: mat.has_dual_uom ? 0.32 : '',
-                        weight_gram: data.pricing.weight_gram, pricing: data.pricing, availability: data.availability,
-                    });
-                    this.manualMatId = '';
+                    if (!this.manualMatId || this.busyAdd) return;
+                    this.busyAdd = true;
+                    try {
+                        const res = await fetch(`{{ route('api.availability-check') }}?material_id=${this.manualMatId}&location_id=${this.locationId}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const mat = data.material;
+                        const firstBatch = data.availability.local_batches && data.availability.local_batches[0];
+                        this.items.push({
+                            uid: this.uidCounter++, material_id: mat.id, material_code: mat.code, material_name: mat.name,
+                            base_uom: mat.base_uom, alt_uom: mat.alt_uom || '', has_dual_uom: Boolean(mat.has_dual_uom),
+                            batch_id: firstBatch ? firstBatch.batch_id : '',
+                            qty: 1, alt_qty: mat.has_dual_uom ? 0.32 : '',
+                            weight_gram: data.pricing.weight_gram, pricing: data.pricing, availability: data.availability,
+                        });
+                        this.manualMatId = '';
+                    } finally {
+                        this.busyAdd = false;
+                    }
                 },
                 async refreshItem(item) {
                     const params = new URLSearchParams({ material_id: item.material_id, location_id: this.locationId });

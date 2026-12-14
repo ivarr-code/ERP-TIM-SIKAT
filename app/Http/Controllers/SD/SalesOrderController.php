@@ -40,7 +40,7 @@ class SalesOrderController extends Controller
             $query->where('channel', $request->channel);
         }
 
-        $orders = $query->latest()->get();
+        $orders = $query->latest()->paginate(20)->withQueryString();
 
         return view('sd.so.index', compact('orders'));
     }

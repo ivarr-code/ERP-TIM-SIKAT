@@ -84,6 +84,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($orders->hasPages())
+                <div class="px-5 py-3 border-t border-slate-100">{{ $orders->links() }}</div>
+            @endif
         </div>
     </div>
 @endsection

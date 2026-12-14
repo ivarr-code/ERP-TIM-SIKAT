@@ -101,6 +101,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($invoices->hasPages())
+                <div class="px-5 py-3 border-t border-slate-100">{{ $invoices->links() }}</div>
+            @endif
         </div>
     </div>
 @endsection

@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class StockOverviewController extends Controller
@@ -36,28 +37,37 @@ class StockOverviewController extends Controller
             });
         }
 
-        $balances = $query->orderBy('location_id')->orderBy('material_id')->get();
+        $balances = $query->orderBy('location_id')->orderBy('material_id')->paginate(25)->withQueryString();
         $locations = Location::orderBy('id')->get();
 
-        // Per-location KPI summary
-        $allBalances = StockBalance::with('material')->get();
-        $locationSummary = $locations->map(function ($loc) use ($allBalances) {
-            $rows = $allBalances->where('location_id', $loc->id);
+        // Single SQL aggregate query for per-location KPI summary (eliminates duplicate full table scan)
+        $summaryByLoc = DB::table('stock_balances as sb')
+            ->join('materials as m', 'm.id', '=', 'sb.material_id')
+            ->select('sb.location_id')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN sb.qty_available > 0 THEN sb.material_id END) AS sku_count')
+            ->selectRaw('COALESCE(SUM(sb.qty_in_transit), 0) AS in_transit_qty')
+            ->selectRaw('COALESCE(SUM((sb.qty_available + sb.qty_in_transit) * m.standard_cost), 0) AS total_value')
+            ->groupBy('sb.location_id')
+            ->get()
+            ->keyBy('location_id');
+
+        $locationSummary = $locations->map(function ($loc) use ($summaryByLoc) {
+            $row = $summaryByLoc->get($loc->id);
 
             return [
                 'id' => $loc->id,
                 'code' => $loc->code,
                 'name' => $loc->name,
                 'type' => $loc->typeLabel(),
-                'sku_count' => $rows->where('qty_available', '>', 0)->pluck('material_id')->unique()->count(),
-                'in_transit_qty' => (float) $rows->sum('qty_in_transit'),
-                'value' => (float) $rows->sum(fn ($r) => ($r->qty_available + $r->qty_in_transit) * $r->material->standard_cost),
+                'sku_count' => (int) ($row->sku_count ?? 0),
+                'in_transit_qty' => (float) ($row->in_transit_qty ?? 0),
+                'value' => (float) ($row->total_value ?? 0),
             ];
         });
 
         $movements = StockMovement::with(['material', 'batch', 'fromLocation', 'toLocation', 'creator'])
             ->latest()
-            ->limit(30)
+            ->limit(25)
             ->get();
 
         return view('mm.stock.index', compact('balances', 'locations', 'locationSummary', 'movements'));
